@@ -1,0 +1,4 @@
+// What should a big tree cost? node tests/price.mjs level cost1,cost2,... [games]
+import { play } from './bots.mjs'; import { TOOLS } from '../docs/js/sim.js';
+const lv = +process.argv[2], N = +process.argv[4] || 16;
+for (const c of process.argv[3].split(',').map(Number)) { TOOLS.big.cost = c; console.log(`L${lv} big ${String(c).padStart(2)}  ` + ['bigs', 'casual', 'beginner', 'good'].map(b => { let w = 0, s = 0, n = 0, m = 0; for (let i = 1; i <= N; i++) { const g = play(lv, b, i, .08); if (g.over === 'won') { w++; s += g.hearts; } n += g.items.filter(t => t.t === 'big').length; m += g.items.filter(t => t.t === 'tree').length; } return `${b} ${String(Math.round(w / N * 100)).padStart(3)}% ${(s / N).toFixed(1)} big ${(n / N).toFixed(1)} small ${(m / N).toFixed(1)}`.padEnd(40); }).join('')); }

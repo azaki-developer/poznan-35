@@ -1,0 +1,8 @@
+Copyright (c) 2026 Abdurrahman Zaki. All rights reserved.
+
+You are welcome to read this code and to play the game. To copy, change or reuse the code, please ask first.
+
+Not covered by this notice:
+- docs/data/world.json, docs/data/ground.json and pipeline/straight_ways.json: made from OpenStreetMap, © OpenStreetMap contributors, Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/ , and from the airborne laser scans of GUGiK (geoportal.gov.pl)
+- docs/lib/three-game.js: a small version of three.js, MIT, see docs/lib/three-LICENSE.txt
+- docs/lib/barlow*: Barlow font, SIL Open Font License, see docs/lib/barlow-LICENSE.txt

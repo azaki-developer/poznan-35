@@ -1,0 +1,5 @@
+// Does every helper matter? The good and the beginner player play each level with one helper taken away. node tests/without.mjs level hard [games]
+import { play } from './bots.mjs'; import { LEVELS, RULE } from '../docs/js/sim.js';
+const lv = +process.argv[2], N = +process.argv[4] || 16, L = LEVELS[lv - 1]; if (+process.argv[3]) L.hard = +process.argv[3]; const T = [...L.tools], S = { ...L.stock }, av = RULE.avenue;
+const run = name => console.log(`L${lv} ${name.padEnd(17)}` + ['good', 'beginner', 'bigs'].map(b => { let w = 0, s = 0, c = 0; for (let i = 1; i <= N; i++) { const g = play(lv, b, i, .08); if (g.over === 'won') { w++; s += g.hearts; } c += g.done / g.total; } return `${b} ${String(Math.round(w / N * 100)).padStart(3)}% ${(s / N).toFixed(1)} home ${Math.round(c / N * 100)}%`.padEnd(32); }).join(''));
+run('everything'); for (const t of T) { L.tools = T.filter(x => x !== t); L.stock = { ...S }; if (t in S) L.stock[t] = 0; run('without ' + t); } L.tools = T; L.stock = S; RULE.avenue = RULE.cool; run('avenue no bonus'); RULE.avenue = av;

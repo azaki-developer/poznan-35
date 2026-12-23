@@ -1,0 +1,2 @@
+// Lists three.js names the game uses that are missing in docs/lib/three-game.js (run in the project folder). {} means all are there.
+import fs from 'fs'; import * as T from '../docs/lib/three-game.js'; const miss = {}; for (const f of fs.readdirSync('docs/js')) { const s = fs.readFileSync('docs/js/' + f, 'utf8'); if (f === 'text.js' || !/import \* as T/.test(s)) continue; for (const m of s.matchAll(/\bT\.([A-Z]\w+)/g)) if (!(m[1] in T)) (miss[m[1]] ??= new Set()).add(f); } console.log(Object.fromEntries(Object.entries(miss).map(([k, v]) => [k, [...v].join()])));

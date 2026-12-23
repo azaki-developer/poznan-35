@@ -1,0 +1,6 @@
+[out:json][timeout:90];
+(way(52.4189,16.8985,52.4345,16.9250);
+ node(52.4189,16.8985,52.4345,16.9250)[~"^(highway|public_transport|railway|amenity|shop|entrance|barrier|natural|bus|tram)$"~"."];
+ relation(52.4189,16.8985,52.4345,16.9250)[building];
+ relation(52.4189,16.8985,52.4345,16.9250)[route~"^(tram|bus)$"];);
+out body geom;
