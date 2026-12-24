@@ -1,8 +1,8 @@
 // Cars, buses, trams and passers-by. Nothing in here changes the game, it only makes the place alive.
 import * as T from '../lib/three-game.js?v=88e8826e';
-import { Fleet, longVehicle, placeLong, Path, CARS } from './vehicles.js?v=9b4532af';
-import { Crowd, SCALE } from './people.js?v=9b4532af';
-import { Geo, col, rng, clamp } from './geo.js?v=9b4532af';
+import { Fleet, longVehicle, placeLong, Path, CARS } from './vehicles.js?v=5c2f1185';
+import { Crowd, SCALE } from './people.js?v=5c2f1185';
+import { Geo, col, rng, clamp } from './geo.js?v=5c2f1185';
 
 const CYC = 34, GREEN = [[0, 15], [18, 31], [17, 32], [1, 14]];           // seconds of green for the four signal groups
 const lit = (g, t) => { const u = ((t % CYC) + CYC) % CYC, [a, b] = GREEN[g]; return u >= a && u < b ? 2 : u >= b && u < b + 2 ? 1 : 0; };

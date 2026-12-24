@@ -1,8 +1,8 @@
 // Houses and apartment blocks: real footprints and heights, facades built bay by bay from the tiles.
 import * as T from '../lib/three-game.js?v=88e8826e';
-import { Geo, rng, mix, mul } from './geo.js?v=9b4532af';
-import { TILE, atlas } from './tiles.js?v=9b4532af';
-import { NOISE } from './ground.js?v=9b4532af';
+import { Geo, rng, mix, mul } from './geo.js?v=5c2f1185';
+import { TILE, atlas } from './tiles.js?v=5c2f1185';
+import { NOISE } from './ground.js?v=5c2f1185';
 
 const enc = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);      // colours stay in sRGB here, the shader converts
 const SOLID = -1, TILES = -2, FELT = -3, PANEL = -4;

@@ -1,23 +1,23 @@
 // Poznań 35°: scene, input, screens and the main loop. The rules live in sim.js.
 import * as T from '../lib/three-game.js?v=88e8826e';
-import { buildGround, buildStreets } from './ground.js?v=9b4532af';
-import { buildBuildings } from './buildings.js?v=9b4532af';
-import { buildTrees, time } from './trees.js?v=9b4532af';
-import { Crowd } from './people.js?v=9b4532af';
-import { Traffic } from './traffic.js?v=9b4532af';
-import { makeField, unpack, sun } from './field.js?v=9b4532af';
-import { Game, LEVELS, TOOLS, WHO, RULE, isTree, routesOf } from './sim.js?v=9b4532af';
-import { Walks, Bars, Rings, ShadePlan, Dots, Mist, Leaves } from './fx.js?v=9b4532af';
-import { Things, BROLLY } from './things.js?v=9b4532af';
-import { makeCloud } from './cloud.js?v=9b4532af';
-import { shoot } from './pics.js?v=9b4532af';
-import { Sound } from './audio.js?v=9b4532af';
-import { clamp, lerp } from './geo.js?v=9b4532af';
-import { sprites, svg } from './sprites.js?v=9b4532af';
-import { itemCard, pickCard, chips, needLine, led, shares, factCard, newBadges, album, cup, cupOf, coin, us } from './ui.js?v=9b4532af';
-import { fresh } from './badges.js?v=9b4532af';
-import { FACTS } from './facts.js?v=9b4532af';
-import { T as X } from './text.js?v=9b4532af';
+import { buildGround, buildStreets } from './ground.js?v=5c2f1185';
+import { buildBuildings } from './buildings.js?v=5c2f1185';
+import { buildTrees, time } from './trees.js?v=5c2f1185';
+import { Crowd } from './people.js?v=5c2f1185';
+import { Traffic } from './traffic.js?v=5c2f1185';
+import { makeField, unpack, sun } from './field.js?v=5c2f1185';
+import { Game, LEVELS, TOOLS, WHO, RULE, isTree, routesOf } from './sim.js?v=5c2f1185';
+import { Walks, Bars, Rings, ShadePlan, Dots, Mist, Leaves } from './fx.js?v=5c2f1185';
+import { Things, BROLLY } from './things.js?v=5c2f1185';
+import { makeCloud } from './cloud.js?v=5c2f1185';
+import { shoot } from './pics.js?v=5c2f1185';
+import { Sound } from './audio.js?v=5c2f1185';
+import { clamp, lerp } from './geo.js?v=5c2f1185';
+import { sprites, svg } from './sprites.js?v=5c2f1185';
+import { itemCard, pickCard, chips, needLine, led, shares, factCard, newBadges, album, cup, cupOf, coin, us } from './ui.js?v=5c2f1185';
+import { fresh } from './badges.js?v=5c2f1185';
+import { FACTS } from './facts.js?v=5c2f1185';
+import { T as X } from './text.js?v=5c2f1185';
 
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), touch = matchMedia('(pointer:coarse)').matches, light = Q.has('light') || touch || Math.min(innerWidth, innerHeight) < 480, rad = Math.PI / 180;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('p35v3.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('p35v3.' + k, JSON.stringify(v)); } catch { } } };
@@ -99,15 +99,21 @@ const FRESH = [{}, { cards: ['big', 'bench'], needs: ['seat'] }, { cards: ['foun
 function begin(i) {
   lv = i; store.set('at', i); quiet(); const L = LEVELS[i]; game = new Game(L, F, routes, heat, 1 + Math.floor(Math.random() * 9999)); state = 'plan'; paused = false; speed = 1; $('#fast').setAttribute('aria-pressed', false); gone = []; hurt = []; flying = 0; shown = {}; for (const k of ['hotbench', 'full', 'longline', 'empty', 'off', 'gift']) delete said[k]; sunNow = game.s; $('#title').hidden = true; veil.hidden = true; $('#hud').hidden = $('#dock').hidden = false; $('#no').textContent = L.id; $('#name').textContent = L.name; $('#go').textContent = X.start; $('#go').hidden = false; $('#go').classList.remove('glow'); cloud.G.visible = cloud.d.visible = false; cloud.k = 0; hold = null; drag = null; demo = null;
   walks.set(game.routes); relight(); traffic.use(L, Object.values(game.routes), game.trams); home = fit(i); Object.assign(goal, home); pace = 1.9; shadows(home.x, home.z, clamp(home.full * .46, 90, 200));
-  tray.innerHTML = ''; tray.style.setProperty('--n', L.tools.length); $('#row').className = L.tools.length > 4 ? 'many' : ''; for (const t of L.tools) { const b = el('button', 'k-' + X.card[t].kind, `<img src="${pic[t]}" alt=""><b>${X.card[t].short || X.card[t].name}</b><span>${t === 'cloud' ? '<i class="fill"><i></i></i>' : ''}</span>`); b.dataset.t = t; b.hidden = t === 'cloud' && i === 0 && !stars[0]; b.setAttribute('aria-label', X.card[t].name); b.onpointerdown = e => grab(e, t); b.onkeydown = e => { if (e.key === 'Enter') choose(t, true); }; tray.append(b); }
+  tray.innerHTML = ''; gift = top = null; slow = cnt = 0; row(); if (i === 0 && !stars[0]) cloudCard().hidden = true;
   const c = $('#coming'); c.innerHTML = chips(game.ahead()); c.hidden = !c.children.length; for (const b of c.children) b.onclick = () => { snd.tap(); say(X.need[b.dataset.k].join('. '), 6); }; signs(); hud(); choose(null);
   const f = FRESH[i], seen = store.get('seen', 0); if (i > 0 && seen < i) { store.set('seen', i); setTimeout(() => { if (state === 'plan' && game.L === L) brief(i, f); }, 1300); } else setTimeout(() => state === 'plan' && game.L === L && firstHint(), 900);
+}
+/** the cards at the bottom, one for each thing the player has. Called again when a new thing comes at half-time */
+function row() {
+  const T = game.tools; tray.style.setProperty('--n', T.length); $('#row').className = T.length > 4 ? 'many' : ''; for (const [k, t] of T.entries()) {
+    if (cardOf(t)) continue; const b = el('button', 'k-' + X.card[t].kind, `<img src="${pic[t]}" alt=""><b>${X.card[t].short || X.card[t].name}</b><span>${t === 'cloud' ? '<i class="fill"><i></i></i>' : ''}</span>`); b.dataset.t = t; b.setAttribute('aria-label', X.card[t].name); b.onpointerdown = e => grab(e, t); b.onkeydown = e => { if (e.key === 'Enter') choose(t, true); }; tray.insertBefore(b, tray.children[k] || null);
+  }
 }
 function brief(i, f) { show(`${led(i + 1, LEVELS[i].name)}<div class="in"><p class="goal">${X.goal[i]}</p>${f.cards ? `<div class="deck">${f.cards.map((t, k) => `<div class="deal" style="animation-delay:${.15 + k * .22}s">${itemCard(t, pic)}</div>`).join('')}</div>` : ''}${(f.needs || []).map(needLine).join('')}</div><div class="foot"><div class="btns"><button class="big" data-a="ok">OK</button></div></div>`, { ok: () => { shut(); firstHint(); } }, 'mid2'); (f.cards || []).forEach((t, k) => setTimeout(() => snd.flip(), 250 + k * 220)); }
 function firstHint() { if (lv === 0 && !stars[0]) { say(X.help.first, 0); tray.firstChild.classList.add('glow'); if (!game.items.length) { const s = firstSpot(); if (s) demo = { t: 'tree', to: () => state === 'plan' && s }; } } else if (lv === 1 && !stars[1]) say(X.help.bench, 7); else if (lv === 2 && !stars[2]) say(X.help.hot, 7); else if (home.full > home.d + 20) say(touch ? X.help.pan : X.help.panMouse, 6); else say(X.goal[lv], 5); }
 function show(html, act, cls = '') { spec.hidden = true; card.className = cls; card.innerHTML = html; for (const b of card.querySelectorAll('[data-a]')) b.onclick = () => { snd.start(); snd.tap(); act[b.dataset.a](b); }; veil.hidden = false; card.scrollTop = 0; card.querySelector('.big')?.focus({ preventScroll: true }); }
 const shut = () => veil.hidden = true, link = ([k, t]) => `<button class="link" data-a="${k}">${t}</button>`, links = (...a) => `<div class="btns">${a.map(link).join('')}</div>`;
-function menu() { if (state !== 'plan' && state !== 'play' || game.offer) return; paused = true; letGo(); quiet(); show(`<div class="in mid"><h2>${LEVELS[lv].id}. ${LEVELS[lv].name}</h2><p>${X.goal[lv]}</p><div class="btns"><button class="big" data-a="on">${X.resume}</button></div>${links(['re', X.restart], ['cd', X.albumT.cards], ['lv', X.levels], ['mu', soundWord()])}</div>`, { on: () => { paused = false; shut(); }, re: () => begin(lv), lv: title, cd: () => show(`<div class="in"><div class="deck">${LEVELS[lv].tools.map(t => itemCard(t, pic)).join('')}</div>${['drop', 'seat', 'stroller', 'hot'].map(needLine).join('')}<div class="btns"><button class="big" data-a="bk">${X.close}</button></div></div>`, { bk: menu }, 'long'), mu: b => { flipSound(); b.textContent = soundWord(); } }); }
+function menu() { if (state !== 'plan' && state !== 'play' || game.offer) return; paused = true; letGo(); quiet(); show(`<div class="in mid"><h2>${LEVELS[lv].id}. ${LEVELS[lv].name}</h2><p>${X.goal[lv]}</p><div class="btns"><button class="big" data-a="on">${X.resume}</button></div>${links(['re', X.restart], ['cd', X.albumT.cards], ['lv', X.levels], ['mu', soundWord()])}</div>`, { on: () => { paused = false; shut(); }, re: () => begin(lv), lv: title, cd: () => show(`<div class="in"><div class="deck">${game.tools.map(t => itemCard(t, pic)).join('')}</div>${['drop', 'seat', 'stroller', 'hot'].map(needLine).join('')}<div class="btns"><button class="big" data-a="bk">${X.close}</button></div></div>`, { bk: menu }, 'long'), mu: b => { flipSound(); b.textContent = soundWord(); } }); }
 const about = () => show(`<div class="in">${X.about}<div class="btns"><button class="big" data-a="ok">${X.close}</button></div></div>`, { ok: shut }, 'long');
 const book = () => show(`<div class="in">${album({ stars, badges, facts: known, all: FACTS, cards: ['tree', 'big', 'bench', 'fountain', 'sail', 'mist', 'cloud'].filter(t => LEVELS.some((L, i) => open(i) && L.tools.includes(t))), pic, names: LEVELS.map(L => L.name) })}<div class="btns"><button class="big" data-a="ok">${X.close}</button></div></div>`, { ok: shut }, 'long');
 /** a fact nobody has seen yet, first those that belong to this level; when all are known, one of the oldest */
@@ -117,7 +123,12 @@ function turnFact(sec) { const f = card.querySelector('.fact'); if (!f) return; 
 /** half-time: one card out of three */
 function halfTime() {
   letGo(); choose(null); quiet(); snd.half(); const g = game, a = chips(g.ahead()); show(`${led(X.pick.head, X.pick.ask)}<div class="in">${a ? `<div class="soon"><b>${X.pick.still}</b>${a}</div>` : ''}<div class="deck three">${g.offer.map((id, k) => `<button class="deal" data-a="${k}" style="animation-delay:${.1 + k * .16}s">${pickCard(id, pic)}</button>`).join('')}</div></div>`, Object.fromEntries(g.offer.map((id, k) => [k, () => take(id)])), 'wide'); g.offer.forEach((_, k) => setTimeout(() => snd.flip(), 160 + k * 160)); for (const b of card.querySelectorAll('.soon button')) b.onclick = null;
-  const take = id => { if (game !== g || !g.pick(id)) return; shut(); snd.bonus(); events(); hud(); say(X.picked[id], 4); if (id === 'icecream') for (const q of list) { leaves.burst(q.x, q.y + 4, q.z, 5, ['#ff9fb8', '#fff1cf', '#8fd3a5'], .7); pop(q.x, q.y + 6, q.z, '+45', 'blue'); } };
+  const take = id => {
+    if (game !== g || !g.pick(id)) return; const t = { benches: 'bench', bigcloud: 'cloud', fastcloud: 'cloud' }[id] || id, first = !cardOf(t); shut(); snd.bonus(); events(); row(); if (id === 'coins') pay(rig.x, rig.y, rig.z, 12, 150); hud(); const c = cardOf(t); say(X.picked[id], c && t !== 'cloud' ? 7 : 4);
+    // what the player just got is easy to find: its card shines until it is used. A thing that is new here also gets the hand that shows how it works
+    if (c) { gift = t; c.classList.add('glow'); if (first) { c.classList.add('come'); const s = goodSpot(t), end = now + 8.4; if (s) demo = { t, to: () => state === 'play' && gift === t && now < end && s }; } }
+    if (id === 'icecream') for (const q of list) { leaves.burst(q.x, q.y + 4, q.z, 5, ['#ff9fb8', '#fff1cf', '#8fd3a5'], .7); pop(q.x, q.y + 6, q.z, '+45', 'blue'); }
+  };
 }
 function finish(win) {
   state = 'end'; demo = null; letGo(); choose(null); quiet(); $('#dock').hidden = true; signs(); const s = game.stars(), L = LEVELS[lv], G = game, still = () => state === 'end' && game === G;
@@ -139,17 +150,19 @@ function why(g) {
 }
 
 // ---------------------------------------------------------------- choosing and placing
-let hold = null, specT = 0; const cardOf = t => tray.querySelector(`[data-t=${t}]`), cloudCard = () => cardOf('cloud');
+let hold = null, specT = 0, gift = null; const cardOf = t => tray.querySelector(`[data-t=${t}]`), cloudCard = () => cardOf('cloud');
 /** the card of a thing, small, above the tray. it: one that already stands on the map */
 function explain(t, it, sec = 0) { clearTimeout(specT); if (!t) { spec.hidden = true; return; } spec.innerHTML = itemCard(t, pic, false, it ? `<small>${X.use(it)}</small>` : '') + (it && (state === 'plan' || TOOLS[t].move) ? `<button class="undo">${X.back}</button>` : ''); spec.hidden = false; const u = spec.querySelector('.undo'); if (u) u.onclick = () => { if (game?.take(it)) { snd.tap(); hud(); relight(); } spec.hidden = true; }; if (sec) specT = setTimeout(() => spec.hidden = true, sec * 1000); }
 /** move the cloud over the place under the finger (a bit above it, so the finger hides nobody) */
-function carry(px, py, lift) { if (!game || state !== 'play' || paused) return; const [x, z] = pick(px, py - (lift ? 58 : 0)); if (!game.steer(x, z)) { said.used = 1; plan.hide(); spec.hidden = true; cloudCard()?.classList.remove('glow'); } events(); }
+function carry(px, py, lift) { if (!game || state !== 'play' || paused) return; const [x, z] = pick(px, py - (lift ? 58 : 0)); if (!game.steer(x, z)) { said.used = 1; plan.hide(); spec.hidden = true; used('cloud'); } events(); }
 function letGo() { if (game) game.drop(); hold = null; if (tool === 'cloud') { drag = null; choose(null); } }
 /** mark every place where this thing can stand */
 function mark(t) { if (!t || t === 'cloud' || game.lack(t)) { dots.hide(); return; } const P = [], seen = new Set(), off = t === 'mist' ? [0] : t === 'sail' ? [-3, 0, 3] : t === 'bench' || t === 'fountain' ? [-5, -3, 3, 5] : [-11, -8.500, -6, -3.500, 3.500, 6, 8.500, 11]; for (const r of Object.values(game.routes)) for (let i = 1; i < r.n; i += 2) for (const o of off) { const p = r.at(r.s[i], o), k = Math.round(p.x / 2.4) + ',' + Math.round(p.z / 2.4); if (seen.has(k)) continue; seen.add(k); if (!game.why(t, p.x, p.z)) P.push([p.x, F.y(p.x, p.z), p.z]); } dots.set(P, clamp(rig.d / 190, 1, 2.3)); }
+/** the shining card has done its job */
+function used(t) { cardOf(t)?.classList.remove('glow', 'come'); if (gift === t) gift = null; }
 function choose(t, info) { if (t !== tool) mark(t); tool = t; for (const b of tray.children) b.classList.toggle('on', b.dataset.t === t); if (!t) { ghost = null; plan.hide(); relight(); spec.hidden = true; } else if (info) explain(t); canvas.style.cursor = t ? 'none' : 'grab'; }
 function clearGhost() { ghost = null; plan.hide(); relight(); }
-function grab(e, t) { e.preventDefault(); snd.start(); if (state !== 'plan' && state !== 'play' || paused || game.offer) return; const w = game.lack(t); if (w) { refuse(w, t); if (tool) choose(null); if (state === 'plan') explain(t, null, 5); return; } const was = tool === t; try { e.target.releasePointerCapture(e.pointerId); } catch { } snd.tap(); choose(t); tray.firstChild.classList.remove('glow'); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, out: false, was, touch: e.pointerType !== 'mouse' }; }
+function grab(e, t) { e.preventDefault(); snd.start(); if (state !== 'plan' && state !== 'play' || paused || game.offer) return; const w = game.lack(t); if (w) { refuse(w, t); if (tool) choose(null); if (state === 'plan') explain(t, null, 5); return; } const was = tool === t; try { e.target.releasePointerCapture(e.pointerId); } catch { } snd.tap(); choose(t); if (state === 'plan') used(t); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, out: false, was, touch: e.pointerType !== 'mouse' }; }
 let noT = 0; function refuse(w, t) { snd.no(); if (w === 'coins') { const c = $('#coins'); re(c, 'no'); clearTimeout(noT); noT = setTimeout(() => c.classList.remove('no'), 900); say(X.why.coins(game.price(t) - game.coins), 1.8, true); } else say(X.why[w], 1.8, true); }
 const ray = new T.Raycaster(), M2 = new T.Vector2();
 function pick(px, py) { ray.setFromCamera(M2.set(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), cam); const o = ray.ray.origin, d = ray.ray.direction; let y = F.y(rig.x, rig.z), x = 0, z = 0; for (let i = 0; i < 7; i++) { const t = (y - o.y) / d.y; x = o.x + d.x * t; z = o.z + d.z * t; y = F.y(x, z); } return [x, z]; }
@@ -162,7 +175,7 @@ function hover(px, py, lift) {
   if (t === 'tree') ghost.av = !no && game.rowAt(x, z) >= RULE.row; if (isTree(t) || t === 'sail') { ghost.m = no ? null : game.gain(t, x, z, ghost.dir); plan.show(ghost, game.s, end, !!no); } else { ghost.shade = t === 'mist' ? null : [dark(x, z, game.s), dark(x, z, end)]; plan.disc(x, z, t === 'mist' ? D.r : 2.6, !!no); } relight();
 }
 function place() {
-  if (!ghost) return; const { t, x, z, m } = ghost, w = game.put(t, x, z); clearGhost(); if (w) { refuse(w, t); return; } events(); hud(); relight(); tray.firstChild.classList.remove('glow'); demo = null; if (hint.textContent === X.help.gift && !tray.querySelector('.gift')) quiet(); if (game.lack(t)) choose(null); else mark(t); const none = m && Math.max(...m) < 2;
+  if (!ghost) return; const { t, x, z, m } = ghost, w = game.put(t, x, z); clearGhost(); if (w) { refuse(w, t); return; } events(); hud(); relight(); if (gift !== t || !(t === 'bench' ? game.free : game.stock[t])) used(t); if (!demo || demo.t === t || lv === 0) demo = null; if (hint.textContent === X.help.gift && !tray.querySelector('.gift') || Object.values(X.picked).includes(hint.textContent)) quiet(); if (game.lack(t)) choose(null); else mark(t); const none = m && Math.max(...m) < 2;
   if (state === 'plan' && lv === 0 && !stars[0]) { if (!none) $('#go').classList.add('glow'); say(none ? X.help.off : game.coins < 5 ? X.help.broke : X.help.blue, 0); } else if (none) once('off', state === 'plan' ? X.help.off : X.help.offLate, 4); else if (state === 'plan' && lv >= 1 && m) once('move', X.help.move, 6);
 }
 /** which of the player's things is under the finger? */
@@ -192,7 +205,7 @@ const lift = e => {
 function restore(it, x, z) { if (it.t in game.stock) game.stock[it.t]--; else { game.coins -= it.paid; if (it.t === 'bench' && !it.paid) game.free--; } game.n.things++; if (isTree(it.t)) game.n.trees++; if (it.t === 'big') game.n.big++; game.put(it.t, x, z, it); }
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift); canvas.addEventListener('wheel', e => { e.preventDefault(); if (state === 'plan' || state === 'play') zoom(Math.exp(clamp(e.deltaY, -120, 120) * .0016)); }, { passive: false });
 for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => e.preventDefault());
-addEventListener('keydown', e => { if (e.target.closest?.('button,a,textarea') && (e.key === 'Enter' || e.key === ' ')) return; if (state !== 'plan' && state !== 'play' || game.offer) return; const k = +e.key; if (k && game.L.tools[k - 1] && !paused) { const t = game.L.tools[k - 1]; if (tool === t) choose(null); else { const w = game.lack(t); if (w) refuse(w, t); else { snd.tap(); choose(t, true); } } } else if (e.key === ' ') { e.preventDefault(); state === 'plan' ? go() : paused ? (paused = false, shut()) : menu(); } else if (e.key === 'Escape') { tool ? choose(null) : paused ? (paused = false, shut()) : menu(); } else { const a = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (a) { slide(...a); pace = 6; } } });
+addEventListener('keydown', e => { if (e.target.closest?.('button,a,textarea') && (e.key === 'Enter' || e.key === ' ')) return; if (state !== 'plan' && state !== 'play' || game.offer) return; const k = +e.key; if (k && game.tools[k - 1] && !paused) { const t = game.tools[k - 1]; if (tool === t) choose(null); else { const w = game.lack(t); if (w) refuse(w, t); else { snd.tap(); choose(t, true); } } } else if (e.key === ' ') { e.preventDefault(); state === 'plan' ? go() : paused ? (paused = false, shut()) : menu(); } else if (e.key === 'Escape') { tool ? choose(null) : paused ? (paused = false, shut()) : menu(); } else { const a = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (a) { slide(...a); pace = 6; } } });
 function go() { if (state !== 'plan') return; snd.start(); if (!drag) choose(null); state = 'play'; game.go(); $('#go').hidden = true; $('#coming').hidden = true; spec.hidden = true; snd.go(); quiet(); $('#go').classList.remove('glow'); lesson = lv === 0 && !stars[0] ? 1 : 0; if (!lesson && tray.querySelector('.gift')) once('gift', X.help.gift, 5); hud(); }
 /** the first round explains itself while people walk */
 let lesson = 0; function teach() { if (lesson === 1 && game.t > 1.2) { lesson = 2; once('bar', X.help.bar, 5.5); } else if (lesson === 2 && game.t > 6.5) { lesson = 0; const b = cloudCard(); b.hidden = false; if (!said.used) { if (!drag) choose(null); b.classList.add('glow'); snd.star(0); say(X.help.cloud, 9); demo = { t: 'cloud', to: () => { if (said.used || state !== 'play') return null; const q = list.filter(q => q.p.st === 'walk' && q.p.sun > .5).sort((a, b) => b.p.heat - a.p.heat)[0]; return q && !game.lack('cloud') ? [q.x, q.z] : null; } }; } } }
@@ -249,6 +262,13 @@ function point() {
 }
 /** the best free spot for the first tree */
 function firstSpot() { let b = null, m = 0; for (const r of Object.values(game.routes)) for (let s = r.len * .25; s < r.len * .75; s += 3) for (const o of [-5, -3.6, -2.4, 2.4, 3.6, 5]) { const q = r.at(s, o), g = game.gain('tree', q.x, q.z)[0]; if (g > m && !game.why('tree', q.x, q.z)) { m = g; b = [q.x, q.z]; } } return b; }
+/** a good free place for a thing from half-time: in the sun, not at the very end of a walk, and on the screen */
+function goodSpot(t) {
+  let b = null, m = 0; const wide = innerWidth > 700; for (const r of Object.values(game.routes)) for (let s = r.len * .2; s < r.len * .85; s += 3) for (const o of t === 'fountain' ? [-4, -2.6, 2.6, 4] : [0]) {
+    const q = r.at(s, o); if (game.why(t, q.x, q.z)) continue; const [x, y] = toScreen(q.x, q.y, q.z); if (x < 40 || x > innerWidth - 40 || y < 130 || y > innerHeight - (wide ? 210 : 240)) continue;
+    const v = (t === 'sail' ? .1 + game.gain(t, q.x, q.z).reduce((a, c) => a + c) : game.sunAt(r.name, s) > .5 ? 2 : .5) * (1.3 - Math.abs(s / r.len - .5)); if (v > m) { m = v; b = [q.x, q.z]; }
+  } return b;
+}
 /** signs at both ends of every walk: who comes next, and where they are going */
 let posts = []; function signs() {
   for (const p of posts) p.e.remove(); posts = []; if (!game || state === 'title' || state === 'end') return; const E = {}; for (const [k, r] of Object.entries(game.routes)) {
@@ -279,12 +299,24 @@ function step(dt, real) {
   const k = 1 - Math.exp(-dt * pace); for (const q of ['x', 'z', 'd', 'p']) rig[q] += (goal[q] - rig[q]) * k; let da = (goal.az - rig.az) % 6.2832; if (da > Math.PI) da -= 6.2832; if (da < -Math.PI) da += 6.2832; rig.az += da * k; rig.y += (F.y(rig.x, rig.z) - rig.y) * Math.min(1, dt * 5);
   aim(cam, rig); if (shake > 0) { shake -= dt; const a = shake * 2.4; cam.position.x += Math.sin(now * 71) * a; cam.position.y += Math.cos(now * 83) * a; cam.updateMatrixWorld(); }
   key.position.set(key.target.position.x + sunNow.x * 380, key.target.position.y + sunNow.y * 380, key.target.position.z + sunNow.z * 380); key.color.copy(DAY).lerp(WARM, clamp((.62 - sunNow.y) * 2.2, 0, .75)); S.fog.near = rig.d + 120; S.fog.far = rig.d + 640;
-  people(run); traffic.step(run, game ? game.t : 0, list, { x: rig.x, z: rig.z, r: rig.d * .75 + 40 }); walks.t.value += run; walks.a.value = state === 'plan' ? 1 : state === 'play' ? .86 : .35; built(dt); sky(run); leaves.step(dt); shT += dt; if (shT > (ghost ? .03 : light ? .06 : .045)) { shT = 0; R.shadowMap.needsUpdate = true; } overlay(); R.render(S, cam);
-  if (real != null && real < .5) { slow += real; if (++cnt >= 60) { const ms = slow / cnt * 1000; slow = cnt = 0; if (ms > 26 && !settled) { if (!top || ms < top.ms * .93) top = { ms, k: ql }; if (ql < STEPS.length - 1) quality(ql + 1); else { quality(top.k); settled = true; } } } }
+  people(run); traffic.step(run, game ? game.t : 0, list, { x: rig.x, z: rig.z, r: rig.d * .75 + 40 }); walks.t.value += run; walks.a.value = state === 'plan' ? 1 : state === 'play' ? .86 : .35; built(dt); sky(run); leaves.step(dt); shT += dt; if (shT > (ghost ? .03 : light ? .06 : .045)) { shT = 0; R.shadowMap.needsUpdate = true; } overlay(); if (want >= 0) quality(want); R.render(S, cam);
+  if (real != null && real < .5) { slow += real; if (++cnt >= 60) { const ms = slow / cnt * 1000; slow = cnt = 0; judge(ms); } }
 }
-// keep it smooth: first fewer pixels, then smaller shadows. If the last step was no faster than an earlier one, take the earlier one back: a phone that saves power shows 30 pictures a second, no matter how blurry they are
-const FULL = { dpr, sh: key.shadow.mapSize.x }, STEPS = [[1, 1], [.82, 1], [.67, 1], [.67, .5], [.55, .5], [.55, .25]]; let ql = 0, top = null, settled = false;
-function quality(k) { ql = k; dpr = Math.max(Math.min(.85, FULL.dpr), FULL.dpr * STEPS[k][0]); R.setPixelRatio(dpr); R.setSize(innerWidth, innerHeight, false); const n = Math.max(1024, FULL.sh * STEPS[k][1]); if (key.shadow.mapSize.x !== n) { key.shadow.mapSize.setScalar(n); key.shadow.map?.dispose(); key.shadow.map = null; R.shadowMap.needsUpdate = true; } }
-await next(.98, 'Almost there', 5); S.background = SKY; S.fog = new T.Fog(SKY, 330, 900); size(); Object.assign(rig, goal, { az: 2.55 }); title(); walks.set({ x: Object.values(routes)[0] }); await Promise.race([R.compileAsync(S, cam).catch(() => { }), wait(8000)]); walks.set({}); /* all materials now, so that nothing stops for a second later */ R.shadowMap.needsUpdate = true; step(0); bar.done(); last = performance.now(); requestAnimationFrame(frame);
+// keep it smooth: first fewer pixels, then smaller shadows. want: the step to take before the next picture
+const FULL = { dpr, sh: key.shadow.mapSize.x }, STEPS = [[1, 1], [.82, 1], [.67, 1], [.67, .5], [.55, .5], [.55, .25]], LOW = STEPS.length - 1, sharp = k => Math.max(Math.min(.85, FULL.dpr), FULL.dpr * STEPS[k][0]); let ql = 0, want = -1, top = null, settled = false;
+/** only right before a picture is drawn: a new size empties the canvas, and an empty canvas on the screen is a flash */
+function quality(k) { ql = k; want = -1; if (dpr !== sharp(k)) { dpr = sharp(k); R.setPixelRatio(dpr); R.setSize(innerWidth, innerHeight, false); } const n = Math.max(1024, FULL.sh * STEPS[k][1]); if (key.shadow.mapSize.x !== n) { key.shadow.mapSize.setScalar(n); key.shadow.map?.dispose(); key.shadow.map = null; R.shadowMap.needsUpdate = true; } }
+const gl = R.getContext(), dot = new Uint8Array(4), drawn = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);          // waits until the graphics chip has finished
+const alone = () => { drawn(); const t = performance.now(); R.render(S, cam); drawn(); return performance.now() - t; };
+/** ms: time from picture to picture. Too long: go to the step that should be fast enough. If that was no faster, go back and leave it. Nothing changes when the drawing alone is quick: a phone that saves power shows 30 pictures a second, no matter how blurry they are */
+function judge(ms) {
+  if (settled) return; if (ms <= 26) { top = null; return; } if (top && ms > top.ms * .92) { want = top.k; settled = true; return; } if (ql === LOW) { settled = true; return; } if (!top && Math.min(alone(), alone()) < ms * .55) return;
+  const k = STEPS.findIndex((_, i) => i > ql && ms * (.15 + .85 * (sharp(i) / sharp(ql)) ** 2) < 20); top = { ms, k: ql }; want = k < 0 ? LOW : k;
+}
+/** ms the chip needs for one picture at the moment, without the first two and the slowest */
+async function timed() { const q = [], t0 = performance.now(); for (let i = 0; i < 9 && (i < 5 || performance.now() - t0 < 900); i++) { await wait(0); drawn(); const t = performance.now(); step(.016); drawn(); if (i > 1) q.push(performance.now() - t); } q.sort((a, b) => a - b).pop(); return q.reduce((a, b) => a + b) / q.length; }
+/** while the loading page still covers everything: is full quality fast enough here? If not, try the lowest step and take the best one in between. So nothing has to change once the game is on the screen */
+async function tune() { const a = await timed(); if (a < 20) return; want = LOW; const b = await timed(), px = k => sharp(k) ** 2, k = STEPS.findIndex((_, i) => b + (a - b) * (px(i) - px(LOW)) / (px(0) - px(LOW)) < 20); want = b > a * .9 ? 0 : k < 0 ? LOW : k; }
+await next(.98, 'Almost there', 5); S.background = SKY; S.fog = new T.Fog(SKY, 330, 900); size(); Object.assign(rig, goal, { az: 2.55 }); title(); walks.set({ x: Object.values(routes)[0] }); await Promise.race([R.compileAsync(S, cam).catch(() => { }), wait(8000)]); walks.set({}); /* all materials now, so that nothing stops for a second later */ R.shadowMap.needsUpdate = true; step(0); await tune(); step(0); bar.done(); last = performance.now(); requestAnimationFrame(frame);
 if (Q.has('l')) begin(clamp(+Q.get('l') - 1, 0, 4));
-window.p35 = { get game() { return game; }, get state() { return state; }, step, begin, go, title, rig, goal, traffic, R, F, routes, LEVELS, choose, hover, place, finish, book, halfTime, pic, S, cam, stars, snd, list, VIEW, fit, size, quality: (k, done = true) => { if (k != null) { quality(k); settled = done; top = null; slow = cnt = 0; } return { ql, dpr, sh: key.shadow.mapSize.x, settled, top }; } };
+window.p35 = { get game() { return game; }, get state() { return state; }, step, begin, go, title, rig, goal, traffic, R, F, routes, LEVELS, choose, hover, place, finish, book, halfTime, pic, S, cam, stars, snd, list, VIEW, fit, size, quality: (k, done = true) => { if (k != null) { want = k; settled = done; top = null; slow = cnt = 0; } return { ql, dpr, sh: key.shadow.mapSize.x, settled, top }; } };

@@ -1,6 +1,6 @@
 // Facade tiles, painted once at start: one tile = one window bay on one floor (about 3 x 3 m).
 import * as T from '../lib/three-game.js?v=88e8826e';
-import { rng } from './geo.js?v=9b4532af';
+import { rng } from './geo.js?v=5c2f1185';
 const S = 128, list = [], names = {};
 const def = (n, f) => { (names[n] ??= []).push(list.length); list.push(f); };
 const R = (c, k, x, y, w, h) => { c.fillStyle = k; c.fillRect(x, y, w, h); };

@@ -35,10 +35,10 @@ Levels won by computer players (gold cups in brackets):
 | Player | Level 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
 | Does nothing | 0% | 0% | 0% | 0% | 0% |
-| Plants anywhere | 25% (0) | 3% (0) | 0% | 0% | 0% |
-| First-time player | 100% (33) | 58% (14) | 45% (3) | 50% (9) | 23% (1) |
-| Big trees everywhere, then benches | 100% (38) | 95% (32) | 88% (13) | 68% (15) | 60% (7) |
-| Shade where it helps right now, no planning | 100% (40) | 98% (31) | 78% (11) | 85% (21) | 65% (8) |
+| Plants anywhere | 25% (0) | 10% (1) | 0% | 0% | 0% |
+| First-time player | 100% (33) | 75% (19) | 45% (3) | 50% (9) | 23% (1) |
+| Big trees everywhere, then benches | 100% (38) | 95% (28) | 88% (13) | 68% (15) | 60% (7) |
+| Shade where it helps right now, no planning | 100% (40) | 95% (31) | 78% (11) | 85% (21) | 65% (8) |
 | Plans ahead, builds avenues, picks the right card | 100% (40) | 100% (40) | 100% (23) | 85% (23) | 100% (36) |
 
 Nobody has checked the shade in the street yet. Both calculations are models.

@@ -1,7 +1,7 @@
 // Portraits and card pictures, photographed once at the start with the same 3D models as in the game.
 import * as T from '../lib/three-game.js?v=88e8826e';
-import { extra } from './things.js?v=9b4532af';
-import { TOOLS } from './sim.js?v=9b4532af';
+import { extra } from './things.js?v=5c2f1185';
+import { TOOLS } from './sim.js?v=5c2f1185';
 
 export const PEOPLE = { kuba: '#7fb7d6', halina: '#e9c46a', marek: '#8fbf9a', ola: '#f0a58c', student: '#b8a7d9', office: '#9ec5c9', kid: '#f2b36b' };
 /** crowd, things and cloud have to be in `scene` while this runs. Leaves the renderer at pixel ratio 1. rest: a little break, so that the loading bar keeps moving */

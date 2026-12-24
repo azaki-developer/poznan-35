@@ -1,5 +1,5 @@
 // Every word the player reads, except the facts (facts.js) and the badges (badges.js).
-import { TOOLS, RULE } from './sim.js?v=9b4532af';
+import { TOOLS, RULE } from './sim.js?v=5c2f1185';
 const HOME = 'https://azaki-developer.github.io/poznan-35/', CODE = 'https://github.com/azaki-developer/poznan-35';
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b), pct = v => Math.round(v * 100) + '%';
 export const T = {
@@ -25,7 +25,7 @@ export const T = {
   },
   kind: { shade: 'Shade', rest: 'Rest', water: 'Water', cloth: 'Shade', sky: 'Sky', gift: 'Extra' }, weak: 'Weak spot',
   pick: { head: 'Half-time', ask: 'Pick one', still: 'Still to come', benches: ['Two benches', 'Free. Place them where you like.'], coins: ['12 coins', 'Yours right now.'], brolly: ['Sun umbrellas', `Everyone who starts from now on carries one and loses ${pct(1 - RULE.brolly)} less energy in the sun.`], bigcloud: ['Bigger cloud', 'It covers [40m] instead of [30m].'], fastcloud: ['Quick cloud', 'It fills up in 10 seconds instead of 20.'], icecream: ['Ice cream for all', 'Everyone on the map gets 45 energy and isn’t thirsty any more. Works once, right now.'] },
-  picked: { fountain: 'One more fountain. Place it now.', sail: 'One more shade sail. Place it now.', mist: 'One more mist arch. Place it now.', benches: 'Two free benches. Place them now.', coins: '12 more coins', brolly: 'New people carry umbrellas now', bigcloud: 'Your cloud is bigger now', fastcloud: 'Your cloud fills up faster now', icecream: 'Ice cream for everyone!' },
+  picked: { fountain: 'Here’s your fountain. Drag it next to the path.', sail: 'Here’s your shade sail. Drag it over a sunny part of the path.', mist: 'Here’s your mist arch. Drag it onto the path.', benches: 'Here are two free benches. Drag them into the shade.', coins: '12 more coins', brolly: 'New people carry umbrellas now', bigcloud: 'Your cloud is bigger now', fastcloud: 'Your cloud fills up faster now', icecream: 'Ice cream for everyone!' },
   need: { drop: ['Thirsty', 'Loses energy faster and hardly recovers until they drink.'], seat: ['Needs a seat', 'Halina and Marek lose energy faster and hardly recover until they sit down once.'], stroller: ['Stroller', 'It gets hot in there. Ola and the baby lose energy faster.'], hot: ['Hot paving', 'Dark red parts drain more energy.'] },
   needN: { drop: n => `${n} thirsty`, seat: n => `${n} need${n === 1 ? 's' : ''} a seat`, stroller: n => plural(n, 'stroller', 'strollers') },
   who: { kuba: 'Kuba', halina: 'Halina', marek: 'Marek', ola: 'Ola', student: 'A student', office: 'Someone from the office', kid: 'A kid' }, nextUp: 'Next', now: 'First',
