@@ -1,7 +1,7 @@
 // Computer players. node tests/bots.mjs [level] [games] [player]  -> how each way of playing ends
 import fs from 'fs'; import { makeField, unpack, sun } from '../docs/js/field.js'; import { crownHit } from '../docs/js/field.js'; import { Game, LEVELS, TOOLS, RULE, routesOf, sailHit, isTree } from '../docs/js/sim.js';
 const D = new URL('../docs/data/', import.meta.url), W = JSON.parse(fs.readFileSync(new URL('world.json', D))), heat = JSON.parse(fs.readFileSync(new URL('heat.json', D)));
-export const F = makeField(W, unpack(JSON.parse(fs.readFileSync(new URL('ground.json', D))).b64)), R = routesOf(W);
+export const F = makeField(W, unpack(JSON.parse(fs.readFileSync(new URL('ground.json', D))), W)), R = routesOf(W);
 const rnd = s => () => (s = s * 16807 % 2147483647) / 2147483647;
 /** all spots near the walks where a thing can stand at the start of the round (made once per level and thing) */
 const SPOT = {}; function spots(g, t) {

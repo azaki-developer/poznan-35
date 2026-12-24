@@ -2,7 +2,7 @@
 // node pipeline/walks.mjs            shows for every walk where it is sunny (.) or shaded (#), from the start (top row) to the end of the round
 // node pipeline/walks.mjs --write    writes them into docs/data/world.json
 import fs from 'fs'; import { makeField, unpack, sun } from '../docs/js/field.js';
-const D = new URL('../docs/data/', import.meta.url), W = JSON.parse(fs.readFileSync(new URL('world.json', D))), F = makeField(W, unpack(JSON.parse(fs.readFileSync(new URL('ground.json', D))).b64));
+const D = new URL('../docs/data/', import.meta.url), W = JSON.parse(fs.readFileSync(new URL('world.json', D))), F = makeField(W, unpack(JSON.parse(fs.readFileSync(new URL('ground.json', D))), W));
 const V2 = JSON.parse(fs.readFileSync(new URL('straight_ways.json', import.meta.url))), OLD = V2.walk;         // ways, fences and hedges before the walks were made longer
 const POLES = []; for (let i = 0; i < W.t.length; i += 6) POLES.push([W.t[i], W.t[i + 1], 1.7]); for (const [k, st, R] of [['lamp', 3, 1.6], ['bin', 3, 1.6], ['sig', 3, 1.4]]) for (let i = 0; i < W[k].length; i += st) POLES.push([W[k][i], W[k][i + 1], R]);
 /** smooth curve through control points (Catmull-Rom), metres: x east, z south */

@@ -35,7 +35,7 @@ const cup = k => (x, a, R) => {
   for (const b of [0, Math.PI]) { const v = Math.cos(a + b), u = Math.sin(a + b); if (v < .12) continue; x.save(); x.translate(u * 23, -17); x.scale(v * .98, .98); x.translate(-12, -12); for (const [q, h] of [[1.2, dk], [0, '#fffbe6']]) { x.save(); x.translate(q * .8, q); x.fillStyle = h; x.fill(new Path2D(ICON.leaf)); x.restore(); } x.restore(); }
   handle(front); x.beginPath(); x.roundRect(-22, 27, 44, 15, 3); x.lineWidth = 4; x.strokeStyle = '#1f262b'; x.stroke(); x.fillStyle = '#39444b'; x.fill(); x.fillStyle = mid; x.fillRect(-12, 31.500, 24, 6);
 };
-/** makes all strips and hands them to the style sheet */
-export function sprites() { const s = document.documentElement.style; s.setProperty('--coin', strip(N, 84, coin)); s.setProperty('--heart', strip(N, 84, heart)); for (const k in CUP) s.setProperty('--' + k, strip(N, 220, cup(k))); }
+/** makes all strips and hands them to the style sheet. rest: a little break, so that the loading bar keeps moving */
+export async function sprites(rest) { const s = document.documentElement.style; for (const [k, w, f] of [['coin', 84, coin], ['heart', 84, heart], ...Object.keys(CUP).map(k => [k, 220, cup(k)])]) { s.setProperty('--' + k, strip(N, w, f)); await rest(); } }
 /** white disc with an icon, for the bars above the heads: drop, seat */
 export function atlas() { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); [['drop', '#1f7fe0'], ['seat', '#9a5a24']].forEach(([k, h], i) => { x.save(); x.translate(i * 128 + 64, 64); x.beginPath(); x.arc(0, 0, 62, 0, 7); x.fillStyle = '#14181c'; x.fill(); x.beginPath(); x.arc(0, 0, 53, 0, 7); x.fillStyle = '#ffffff'; x.fill(); x.scale(3.5, 3.5); x.translate(-12, -12); x.fillStyle = h; x.fill(new Path2D(ICON[k])); x.restore(); }); return c; }

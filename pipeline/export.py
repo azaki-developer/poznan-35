@@ -299,5 +299,5 @@ W_['amb']=ambient(('footway','path','pedestrian'),20,110,320,4); W_['bike']=ambi
 # ---------------------------------------------------------------- write
 grid=np.round(hz*500).clip(0,65535).astype('<u2').tobytes()+gc.tobytes(); tp=np.round((top-OZ)*4).clip(0,255).astype('u1').tobytes()
 W_['grid']=dict(x0=GX0-OX,z0=GY0-OY,w=GX1-GX0,h=GY1-GY0,at=off); off+=len(grid); W_['top']=dict(x0=GX0-MG-OX,z0=GY0-MG-OY,w=GX1-GX0+2*MG,h=GY1-GY0+2*MG,at=off)
-bl_=b''.join(blob)+grid+tp; open(OUT+'/ground.json','w').write('{"b64":"'+base64.b64encode(bl_).decode()+'"}\n'); js=json.dumps(W_,separators=(',',':'),ensure_ascii=False); open(OUT+'/world.json','w',encoding='utf-8').write(js)
-import gzip; print('ground.json',len(bl_)//1024,'KB gz',len(gzip.compress(bl_))//1024,'| world.json',len(js)//1024,'KB gz',len(gzip.compress(js.encode()))//1024,'| tris',len(T),'chunks',len(chunks))
+bl_=b''.join(blob)+grid+tp; from pack import pack; gj=pack(bl_,W_); open(OUT+'/ground.json','w',encoding='utf-8',newline='\n').write(gj); js=json.dumps(W_,separators=(',',':'),ensure_ascii=False); open(OUT+'/world.json','w',encoding='utf-8').write(js)
+import gzip; print('ground.json',len(gj.encode()),'bytes (this number is also in docs/js/main.js), gz',len(gzip.compress(gj.encode()))//1024,'| world.json',len(js)//1024,'KB gz',len(gzip.compress(js.encode()))//1024,'| tris',len(T),'chunks',len(chunks))

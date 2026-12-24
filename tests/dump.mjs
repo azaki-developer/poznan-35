@@ -1,5 +1,5 @@
 // Writes sun (1) or shade (0) of the city for every second point of every walk, for check_shadows.py
 import fs from 'fs'; import { makeField, unpack, sun } from '../docs/js/field.js'; import { LEVELS, RULE, routesOf } from '../docs/js/sim.js';
-const D = new URL('../docs/data/', import.meta.url), W = JSON.parse(fs.readFileSync(new URL('world.json', D))), b = unpack(JSON.parse(fs.readFileSync(new URL('ground.json', D))).b64), F = makeField(W, b), R = routesOf(W), out = [];
+const D = new URL('../docs/data/', import.meta.url), W = JSON.parse(fs.readFileSync(new URL('world.json', D))), b = unpack(JSON.parse(fs.readFileSync(new URL('ground.json', D))), W), F = makeField(W, b), R = routesOf(W), out = [];
 for (const L of LEVELS) for (const k of L.routes) { const r = R[k], p = []; for (const h of [L.from, L.from + (L.to - L.from) * .33, L.from + (L.to - L.from) * .67, L.to]) { const s = sun(h); for (let i = 0; i < r.n; i += 2) { const kind = r.a[i * 4 + 3]; if (kind === 1 || kind === 3) continue; const x = r.a[i * 4], z = r.a[i * 4 + 1], y = r.a[i * 4 + 2]; p.push([x, z, h, F.open(x, y + RULE.eye, z, s) > .5 ? 1 : 0, s.alt, s.az]); } } out.push({ id: `L${L.id} ${k}`, eye: RULE.eye, pts: p }); }
 console.log(JSON.stringify(out));

@@ -1,41 +1,53 @@
 // Poznań 35°: scene, input, screens and the main loop. The rules live in sim.js.
-import * as T from '../lib/three-game.js';
-import { buildGround, buildStreets } from './ground.js';
-import { buildBuildings } from './buildings.js';
-import { buildTrees, time } from './trees.js';
-import { Crowd } from './people.js';
-import { Traffic } from './traffic.js';
-import { makeField, unpack, sun } from './field.js';
-import { Game, LEVELS, TOOLS, WHO, RULE, isTree, routesOf } from './sim.js';
-import { Walks, Bars, Rings, ShadePlan, Dots, Mist, Leaves } from './fx.js';
-import { Things, BROLLY } from './things.js';
-import { makeCloud } from './cloud.js';
-import { shoot } from './pics.js';
-import { Sound } from './audio.js';
-import { clamp, lerp } from './geo.js';
-import { sprites, svg } from './sprites.js';
-import { itemCard, pickCard, chips, needLine, led, shares, factCard, newBadges, album, cup, cupOf, coin, us } from './ui.js';
-import { fresh } from './badges.js';
-import { FACTS } from './facts.js';
-import { T as X } from './text.js';
+import * as T from '../lib/three-game.js?v=88e8826e';
+import { buildGround, buildStreets } from './ground.js?v=9b4532af';
+import { buildBuildings } from './buildings.js?v=9b4532af';
+import { buildTrees, time } from './trees.js?v=9b4532af';
+import { Crowd } from './people.js?v=9b4532af';
+import { Traffic } from './traffic.js?v=9b4532af';
+import { makeField, unpack, sun } from './field.js?v=9b4532af';
+import { Game, LEVELS, TOOLS, WHO, RULE, isTree, routesOf } from './sim.js?v=9b4532af';
+import { Walks, Bars, Rings, ShadePlan, Dots, Mist, Leaves } from './fx.js?v=9b4532af';
+import { Things, BROLLY } from './things.js?v=9b4532af';
+import { makeCloud } from './cloud.js?v=9b4532af';
+import { shoot } from './pics.js?v=9b4532af';
+import { Sound } from './audio.js?v=9b4532af';
+import { clamp, lerp } from './geo.js?v=9b4532af';
+import { sprites, svg } from './sprites.js?v=9b4532af';
+import { itemCard, pickCard, chips, needLine, led, shares, factCard, newBadges, album, cup, cupOf, coin, us } from './ui.js?v=9b4532af';
+import { fresh } from './badges.js?v=9b4532af';
+import { FACTS } from './facts.js?v=9b4532af';
+import { T as X } from './text.js?v=9b4532af';
 
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), touch = matchMedia('(pointer:coarse)').matches, light = Q.has('light') || touch || Math.min(innerWidth, innerHeight) < 480, rad = Math.PI / 180;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('p35v3.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('p35v3.' + k, JSON.stringify(v)); } catch { } } };
-const bar = window.loading, next = (p, t) => { bar.to(p, t); return new Promise(r => { const go = () => setTimeout(r); requestAnimationFrame(go); setTimeout(r, 80); }); } /* lets the browser draw the bar first */, snd = new Sound(!store.get('mute', false));
-/** a file as JSON; reports how much has arrived (size = bytes when unpacked) */
-async function get(url, size, tell) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); if (!tell || !r.body?.getReader) return r.json();
-  const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; tell(Math.min(1, n / size)); } return JSON.parse(await new Blob(parts).text());
+const wait = ms => new Promise(r => setTimeout(r, ms)), snd = new Sound(!store.get('mute', false));
+
+// ---------------------------------------------------------------- start: while the map is on its way, everything that does not need the map is made
+const bar = window.loading || { to() { }, done() { $('#load')?.remove(); }, fail(t) { const e = $('#load'); if (e && t) e.textContent = t; } }; // (a browser may still have the page of 24 December, without the bar)
+const next = (p, t, sec) => { bar.to(p, t, sec); return new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 80); }); }; // lets the browser draw the bar first
+let came = 0, made = 0, seen = performance.now(); const tell = () => bar.to(.14 + .32 * came + .12 * Math.min(1, made)), rest = async () => { made += 1 / 28; tell(); if (performance.now() - seen > 40) { await wait(0); seen = performance.now(); } };
+let heard = performance.now();
+/** a file as JSON. Three tries, because phones lose the connection now and then; a try ends when nothing at all arrives for 20 seconds. size: bytes of the unpacked file, on(0..1): how much is here */
+async function get(url, size, on) {
+  for (let k = 0; ; k++) {
+    const stop = new AbortController(); let last = heard = performance.now(); const clock = setInterval(() => { const n = performance.now(); if (n - last > 5000) heard = n; /* the page was asleep */ last = n; if (n - heard > 20000) stop.abort(); }, 1000);
+    try {
+      const r = await fetch(url, { signal: stop.signal, cache: k ? 'reload' : 'default' }); if (!r.ok) throw new Error(url + ' ' + r.status); if (!r.body?.getReader) return await r.json();
+      const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; heard = performance.now(); parts.push(value); n += value.length; on?.(Math.min(1, n / size)); } return JSON.parse(await new Blob(parts).text());
+    } catch (e) { if (k > 1) { bar.fail('The map did not arrive.'); throw e; } await wait(800 * (k + 1)); } finally { clearInterval(clock); }
+  }
 }
-bar.to(.12); const [W, bin, heat] = await Promise.all([get('data/world.json'), get('data/ground.json', 2627696, q => bar.to(.12 + .4 * q)).then(g => unpack(g.b64)), get('data/heat.json')]);
-await Promise.race([Promise.all(['700 20px "Barlow Semi Condensed"', '600 20px "Barlow Semi Condensed"', '500 17px Barlow', '600 17px Barlow'].map(f => document.fonts.load(f))).catch(() => { }), new Promise(r => setTimeout(r, 1500))]); sprites();
+const files = Promise.all([get('data/world.json?v=2695dcb5'), get('data/ground.json?v=cb9f9182', 2085205, q => { came = q; tell(); }), get('data/heat.json?v=a84c0e89')]); files.catch(() => { });
+const fonts = Promise.all(['700 20px "Barlow Semi Condensed"', '600 20px "Barlow Semi Condensed"', '500 17px Barlow', '600 17px Barlow'].map(f => document.fonts.load(f))).catch(() => { });
 
 // ---------------------------------------------------------------- scene
 const canvas = $('#view'), R = (() => { try { return new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { bar.fail('This game needs 3D graphics (WebGL).'); throw e; } })(), S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 5, 1600); let dpr = Math.min(devicePixelRatio || 1, light ? 1.75 : 2);
-R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.toneMapping = T.NeutralToneMapping; const SKY = new T.Color('#d5e6ea');
-await next(.58, 'Building the streets'); const F = makeField(W, bin), routes = routesOf(W); buildGround(W, bin, S); await next(.64); buildStreets(W, F, S); await next(.7, 'Building the houses'); buildBuildings(W, S); await next(.77, 'Planting the trees'); buildTrees(W, S, light ? 1 : 2); await next(.84, 'Waking everyone up');
+R.debug.checkShaderErrors = location.hostname === 'localhost'; /* asking costs time */ R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.toneMapping = T.NeutralToneMapping; const SKY = new T.Color('#d5e6ea');
 const hemi = new T.HemisphereLight('#dcecff', '#a8a27c', 1.55), key = new T.DirectionalLight('#fff0d4', 3.3); key.castShadow = true; key.shadow.mapSize.setScalar(light ? 2048 : 4096); key.shadow.bias = -.0004; key.shadow.normalBias = .35; Object.assign(key.shadow.camera, { near: 10, far: 760 }); S.add(hemi, key, key.target);
-const studio = new T.Scene(), crowd = new Crowd(studio, 44, true), things = new Things(studio, light), cloud = makeCloud(studio), pic = shoot(R, canvas, studio, crowd, things, cloud); crowd.move(S); things.to(S); S.add(cloud.G, cloud.d);
+await sprites(rest); const studio = new T.Scene(), crowd = new Crowd(studio, 44, true); await rest(); const things = new Things(studio, light); await rest(); const cloud = makeCloud(studio); await rest(); const pic = await shoot(R, canvas, studio, crowd, things, cloud, rest); crowd.move(S); things.to(S); S.add(cloud.G, cloud.d);
+const [W, packed, heat] = await files; await next(.6, 'Building the streets'); const bin = unpack(packed, W), F = makeField(W, bin), routes = routesOf(W); await next(.63); buildGround(W, bin, S); await next(.66); buildStreets(W, F, S);
+await Promise.race([fonts, wait(1500)]); await next(.7, 'Building the houses'); buildBuildings(W, S); await next(.77, 'Planting the trees'); buildTrees(W, S, light ? 1 : 2); await next(.83, 'Waking everyone up');
 const traffic = new Traffic(S, W, F, light), walks = new Walks(S), bars = new Bars(S), rings = new Rings(S), plan = new ShadePlan(S, F), dots = new Dots(S), mist = new Mist(S), leaves = new Leaves(S, 260);
 
 // ---------------------------------------------------------------- state
@@ -273,6 +285,6 @@ function step(dt, real) {
 // keep it smooth: first fewer pixels, then smaller shadows. If the last step was no faster than an earlier one, take the earlier one back: a phone that saves power shows 30 pictures a second, no matter how blurry they are
 const FULL = { dpr, sh: key.shadow.mapSize.x }, STEPS = [[1, 1], [.82, 1], [.67, 1], [.67, .5], [.55, .5], [.55, .25]]; let ql = 0, top = null, settled = false;
 function quality(k) { ql = k; dpr = Math.max(Math.min(.85, FULL.dpr), FULL.dpr * STEPS[k][0]); R.setPixelRatio(dpr); R.setSize(innerWidth, innerHeight, false); const n = Math.max(1024, FULL.sh * STEPS[k][1]); if (key.shadow.mapSize.x !== n) { key.shadow.mapSize.setScalar(n); key.shadow.map?.dispose(); key.shadow.map = null; R.shadowMap.needsUpdate = true; } }
-await next(.93, 'Almost there'); S.background = SKY; S.fog = new T.Fog(SKY, 330, 900); size(); Object.assign(rig, goal, { az: 2.55 }); title(); walks.set({ x: Object.values(routes)[0] }); R.compile(S, cam); walks.set({}); /* all materials now, so that nothing stops for a second later */ R.shadowMap.needsUpdate = true; step(0); bar.done(); last = performance.now(); requestAnimationFrame(frame);
+await next(.98, 'Almost there', 5); S.background = SKY; S.fog = new T.Fog(SKY, 330, 900); size(); Object.assign(rig, goal, { az: 2.55 }); title(); walks.set({ x: Object.values(routes)[0] }); await Promise.race([R.compileAsync(S, cam).catch(() => { }), wait(8000)]); walks.set({}); /* all materials now, so that nothing stops for a second later */ R.shadowMap.needsUpdate = true; step(0); bar.done(); last = performance.now(); requestAnimationFrame(frame);
 if (Q.has('l')) begin(clamp(+Q.get('l') - 1, 0, 4));
 window.p35 = { get game() { return game; }, get state() { return state; }, step, begin, go, title, rig, goal, traffic, R, F, routes, LEVELS, choose, hover, place, finish, book, halfTime, pic, S, cam, stars, snd, list, VIEW, fit, size, quality: (k, done = true) => { if (k != null) { quality(k); settled = done; top = null; slow = cnt = 0; } return { ql, dpr, sh: key.shadow.mapSize.x, settled, top }; } };

@@ -1,5 +1,5 @@
 // Small helper that collects triangles and turns them into one mesh.
-import * as T from '../lib/three-game.js';
+import * as T from '../lib/three-game.js?v=88e8826e';
 const cache = new Map();
 export const col = h => { let c = cache.get(h); if (!c) { const k = new T.Color(h); cache.set(h, c = [k.r, k.g, k.b]); } return c; };
 export const mul = (c, f) => [c[0] * f, c[1] * f, c[2] * f];

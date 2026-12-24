@@ -1,5 +1,5 @@
 // Every word the player reads, except the facts (facts.js) and the badges (badges.js).
-import { TOOLS, RULE } from './sim.js';
+import { TOOLS, RULE } from './sim.js?v=9b4532af';
 const HOME = 'https://azaki-developer.github.io/poznan-35/', CODE = 'https://github.com/azaki-developer/poznan-35';
 const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b), pct = v => Math.round(v * 100) + '%';
 export const T = {

@@ -1,7 +1,7 @@
 // Things drawn on top of the city: the walk, energy bars, rings, shade outlines, free spots, mist, leaves.
-import * as T from '../lib/three-game.js';
-import { shadeOval } from './field.js';
-import { atlas } from './sprites.js';
+import * as T from '../lib/three-game.js?v=88e8826e';
+import { shadeOval } from './field.js?v=9b4532af';
+import { atlas } from './sprites.js?v=9b4532af';
 
 const BEHIND = 6, FRONT = 3;                  // three.js depth tests: greater, less or equal
 // the colours of the walk: sun, sun on wide hot paving, shade, avenue, sail

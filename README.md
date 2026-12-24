@@ -49,13 +49,13 @@ Nobody has checked the shade in the street yet. Both calculations are models.
 ## Files
 | Where | What |
 |---|---|
-| `docs/` | The game. Plain JavaScript, no build step |
+| `docs/` | The game. Plain JavaScript, no build step. The `?v=` in the addresses changes with every new version, so that a browser never mixes old and new files |
 | `docs/js/sim.js` | All rules, prices, people and the five levels |
 | `docs/js/field.js` | Position of the sun, heights, shade |
 | `docs/js/main.js` | Screens, touch, camera, the main loop |
 | `docs/js/audio.js` | The sounds. They are made in code, there are no sound files |
 | `docs/data/` | The city, and the felt temperature by hour |
-| `pipeline/` | Makes the city. Ask Overpass with `osm_query.txt` and save the answer as `osm.json`, then run `ground.py`, `export.py <docs/data>` and `walks.mjs --write`. `POZNAN_DATA` is the folder with the laser scans |
+| `pipeline/` | Makes the city. Ask Overpass with `osm_query.txt` and save the answer as `osm.json`, then run `ground.py`, `export.py <docs/data>` (it packs the city with `pack.py`) and `walks.mjs --write`. `POZNAN_DATA` is the folder with the laser scans |
 | `tests/bots.mjs <level> <games>` | The computer players |
 | `tests/dump.mjs`, `check_shadows.py` | The separate shade check. It uses the sun calculation of [Shady Way Poznań](https://github.com/azaki-developer/shady-way-poznan) |
 

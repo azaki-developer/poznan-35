@@ -15,8 +15,22 @@ export const kindOf = (h, r, s) => h > 11 && r < h * .2 ? 1 : s % 17 === 0 && h 
 export const treeSeed = (x, z) => Math.abs(Math.round(x * 13 + z * 7));
 export const crownR = (k, h, r) => k === 1 ? Math.max(r, h * .13) : r * 1.08;
 
-/** the city grid travels as text (base64), because some hosts refuse binary files */
-export function unpack(s) { const t = atob(s), n = t.length, u = new Uint8Array(n); for (let i = 0; i < n; i++) u[i] = t.charCodeAt(i); return u.buffer; }
+/** The city travels as text, because some hosts refuse binary files, and as differences between neighbours, because that is half the size (pipeline/pack.py).
+ *  Gives back the plain numbers: for every piece of ground x, z, y, corners, slope, material; then the heights, kinds of ground and tops of the grid */
+export function unpack(g, W) {
+  const s = g.s, u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) { const c = s.charCodeAt(i); u[i] = c - (c > 92 ? 36 : 35); }
+  const a = W.grid, b = W.top, out = new ArrayBuffer(b.at + b.w * b.h), C = W.ground.chunks, nv = C.reduce((q, c) => q + c[1], 0), ni = C.reduce((q, c) => q + c[2], 0), un = v => v & 1 ? -(v + 1 >> 1) : v >> 1; let at = 0;
+  const one = n => { const p = at; at += n; return i => u[p + i]; }, two = n => { const p = at; at += n * 2; return i => u[p + i] | u[p + n + i] << 8; }, rI = two(ni), r = [two(nv), two(nv), two(nv)], rA = one(nv), rB = one(nv), rM = one(nv);
+  let v = 0, e = 0; for (const [off, n, m] of C) {
+    const P = [0, 1, 2].map(k => new Uint16Array(out, off + k * n * 2, n)), I = new Uint16Array(out, off + n * 6, m), o = off + n * 6 + m * 2, A = new Int8Array(out, o, n), B = new Int8Array(out, o + n, n), M = new Uint8Array(out, o + n * 2, n);
+    for (let i = 0, h = 0; i < m; i++) { const q = rI(e++); I[i] = h - q; if (!q) h++; }        // 0: a new point, else so many points ago
+    for (let k = 0; k < 3; k++) for (let i = 0, q = 0, f = r[k], p = P[k]; i < n; i++) p[i] = q += un(f(v + i));
+    for (let i = 0, x = 0, y = 0; i < n; i++, v++) { A[i] = x += un(rA(v)); B[i] = y += un(rB(v)); M[i] = rM(v); }
+  }
+  const n = a.w * a.h, H = new Uint16Array(out, a.at, n), K = new Uint8Array(out, a.at + n * 2, n), P = new Uint8Array(out, b.at, b.w * b.h), rH = two(n), rK = one(n), rP = one(b.w * b.h);
+  for (let j = 0, i = 0; j < a.h; j++) for (let x = 0; x < a.w; x++, i++) { const up = j > 0, left = x > 0; H[i] = (up ? H[i - a.w] : 0) + (left ? H[i - 1] : 0) - (up && left ? H[i - a.w - 1] : 0) + un(rH(i)); K[i] = rK(i); }
+  for (let i = 0; i < P.length; i++) P[i] = (i < b.w ? 0 : P[i - b.w]) + un(rP(i)); return out;
+}
 
 export function makeField(W, bin) {
   const a = W.grid, b = W.top, n = a.w * a.h, H = new Uint16Array(bin, a.at, n), C = new Uint8Array(bin, a.at + n * 2, n), P = new Uint8Array(bin, b.at, b.w * b.h);

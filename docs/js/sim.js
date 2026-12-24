@@ -1,5 +1,5 @@
 // The rules of the game. Pure numbers: the screen only shows what happens in here.
-import { sun, crownHit, LEAF } from './field.js';
+import { sun, crownHit, LEAF } from './field.js?v=9b4532af';
 
 /** cost: coins. Things without a cost come in a fixed number per level (stock) or as a card at half-time. move: can be moved while people walk */
 export const TOOLS = {

@@ -1,6 +1,6 @@
 // Ground, streets, tram line, bridge, stairs and tunnels.
-import * as T from '../lib/three-game.js';
-import { Geo, col, mul, mix, rng, ribbon, paint, texture } from './geo.js';
+import * as T from '../lib/three-game.js?v=88e8826e';
+import { Geo, col, mul, mix, rng, ribbon, paint, texture } from './geo.js?v=9b4532af';
 
 export const G = { GRASS: 0, DRY: 1, WOOD: 2, ALLOT: 3, ASPH: 4, PAVE: 5, RED: 6, CONC: 7, BALLAST: 8, PLAT: 9, PARK: 10, PITCH: 11, TARTAN: 12, SAND: 13, DIRT: 14, YARD: 15 };
 const COLORS = ['#96ab66', '#bdb179', '#759858', '#9ca970', '#7b7a7c', '#d3cabb', '#b5705c', '#b9b4aa', '#8c8278', '#d5b98d', '#918f8f', '#4c9a58', '#bf6248', '#dcc98f', '#b59d78', '#cfc6b6'];

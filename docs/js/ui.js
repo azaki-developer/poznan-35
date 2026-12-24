@@ -1,8 +1,8 @@
 // Pieces of the interface as HTML text: cards, chips, cups, the album.
-import { TOOLS, RULE } from './sim.js';
-import { svg } from './sprites.js';
-import { T as X } from './text.js';
-import { BADGES } from './badges.js';
+import { TOOLS, RULE } from './sim.js?v=9b4532af';
+import { svg } from './sprites.js?v=9b4532af';
+import { T as X } from './text.js?v=9b4532af';
+import { BADGES } from './badges.js?v=9b4532af';
 
 export const coin = '<i class="coin"></i>', cupOf = s => ['', 'bronze', 'silver', 'gold'][s], cup = (s, c = '') => s ? `<i class="cup ${cupOf(s)} ${c}"></i>` : `<i class="cup none ${c}"></i>`;
 const price = t => t === 'cloud' ? '' : TOOLS[t].cost ? `<em>${TOOLS[t].cost}${coin}</em>` : '<em class="lim">×1</em>';

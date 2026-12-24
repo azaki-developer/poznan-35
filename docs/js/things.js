@@ -1,8 +1,8 @@
 // Everything the player can put into the city: models, instances, and the pictures for the cards.
-import * as T from '../lib/three-game.js';
-import { benchGeo } from './ground.js';
-import { treeShape, treeMaterial } from './trees.js';
-import { Geo, col, mul } from './geo.js';
+import * as T from '../lib/three-game.js?v=88e8826e';
+import { benchGeo } from './ground.js?v=9b4532af';
+import { treeShape, treeMaterial } from './trees.js?v=9b4532af';
+import { Geo, col, mul } from './geo.js?v=9b4532af';
 
 const D = new T.Object3D(), WHITE = new T.Color(1, 1, 1), RED = new T.Color('#ff5a48'), FRESH = ['#c9ee6a', '#b6e65e', '#d8f27c'].map(c => new T.Color(c).multiplyScalar(1.5));
 /** body of revolution from [radius, height] pairs */
