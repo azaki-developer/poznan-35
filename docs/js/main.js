@@ -21,14 +21,19 @@ import { T as X } from './text.js';
 
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), touch = matchMedia('(pointer:coarse)').matches, light = Q.has('light') || touch || Math.min(innerWidth, innerHeight) < 480, rad = Math.PI / 180;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('p35v3.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('p35v3.' + k, JSON.stringify(v)); } catch { } } };
-const next = () => new Promise(r => setTimeout(r)), snd = new Sound(!store.get('mute', false));
-const [W, bin, heat] = await Promise.all([fetch('data/world.json').then(r => r.json()), fetch('data/ground.json').then(r => r.json()).then(g => unpack(g.b64)), fetch('data/heat.json').then(r => r.json())]);
+const bar = window.loading, next = (p, t) => { bar.to(p, t); return new Promise(r => { const go = () => setTimeout(r); requestAnimationFrame(go); setTimeout(r, 80); }); } /* lets the browser draw the bar first */, snd = new Sound(!store.get('mute', false));
+/** a file as JSON; reports how much has arrived (size = bytes when unpacked) */
+async function get(url, size, tell) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); if (!tell || !r.body?.getReader) return r.json();
+  const rd = r.body.getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; tell(Math.min(1, n / size)); } return JSON.parse(await new Blob(parts).text());
+}
+bar.to(.12); const [W, bin, heat] = await Promise.all([get('data/world.json'), get('data/ground.json', 2627696, q => bar.to(.12 + .4 * q)).then(g => unpack(g.b64)), get('data/heat.json')]);
 await Promise.race([Promise.all(['700 20px "Barlow Semi Condensed"', '600 20px "Barlow Semi Condensed"', '500 17px Barlow', '600 17px Barlow'].map(f => document.fonts.load(f))).catch(() => { }), new Promise(r => setTimeout(r, 1500))]); sprites();
 
 // ---------------------------------------------------------------- scene
-const canvas = $('#view'), R = (() => { try { return new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#load').textContent = 'This game needs 3D graphics (WebGL). Please try another browser.'; $('#load').classList.add('fail'); throw e; } })(), S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 5, 1600); let dpr = Math.min(devicePixelRatio || 1, light ? 1.75 : 2);
+const canvas = $('#view'), R = (() => { try { return new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { bar.fail('This game needs 3D graphics (WebGL).'); throw e; } })(), S = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 5, 1600); let dpr = Math.min(devicePixelRatio || 1, light ? 1.75 : 2);
 R.shadowMap.enabled = true; R.shadowMap.autoUpdate = false; R.toneMapping = T.NeutralToneMapping; const SKY = new T.Color('#d5e6ea');
-const F = makeField(W, bin), routes = routesOf(W); buildGround(W, bin, S); await next(); buildStreets(W, F, S); await next(); buildBuildings(W, S); await next(); buildTrees(W, S, light ? 1 : 2); await next();
+await next(.58, 'Building the streets'); const F = makeField(W, bin), routes = routesOf(W); buildGround(W, bin, S); await next(.64); buildStreets(W, F, S); await next(.7, 'Building the houses'); buildBuildings(W, S); await next(.77, 'Planting the trees'); buildTrees(W, S, light ? 1 : 2); await next(.84, 'Waking everyone up');
 const hemi = new T.HemisphereLight('#dcecff', '#a8a27c', 1.55), key = new T.DirectionalLight('#fff0d4', 3.3); key.castShadow = true; key.shadow.mapSize.setScalar(light ? 2048 : 4096); key.shadow.bias = -.0004; key.shadow.normalBias = .35; Object.assign(key.shadow.camera, { near: 10, far: 760 }); S.add(hemi, key, key.target);
 const studio = new T.Scene(), crowd = new Crowd(studio, 44, true), things = new Things(studio, light), cloud = makeCloud(studio), pic = shoot(R, canvas, studio, crowd, things, cloud); crowd.move(S); things.to(S); S.add(cloud.G, cloud.d);
 const traffic = new Traffic(S, W, F, light), walks = new Walks(S), bars = new Bars(S), rings = new Rings(S), plan = new ShadePlan(S, F), dots = new Dots(S), mist = new Mist(S), leaves = new Leaves(S, 260);
@@ -268,6 +273,6 @@ function step(dt, real) {
 // keep it smooth: first fewer pixels, then smaller shadows. If the last step was no faster than an earlier one, take the earlier one back: a phone that saves power shows 30 pictures a second, no matter how blurry they are
 const FULL = { dpr, sh: key.shadow.mapSize.x }, STEPS = [[1, 1], [.82, 1], [.67, 1], [.67, .5], [.55, .5], [.55, .25]]; let ql = 0, top = null, settled = false;
 function quality(k) { ql = k; dpr = Math.max(Math.min(.85, FULL.dpr), FULL.dpr * STEPS[k][0]); R.setPixelRatio(dpr); R.setSize(innerWidth, innerHeight, false); const n = Math.max(1024, FULL.sh * STEPS[k][1]); if (key.shadow.mapSize.x !== n) { key.shadow.mapSize.setScalar(n); key.shadow.map?.dispose(); key.shadow.map = null; R.shadowMap.needsUpdate = true; } }
-S.background = SKY; S.fog = new T.Fog(SKY, 330, 900); size(); Object.assign(rig, goal, { az: 2.55 }); title(); walks.set({ x: Object.values(routes)[0] }); R.compile(S, cam); walks.set({}); /* all materials now, so that nothing stops for a second later */ R.shadowMap.needsUpdate = true; step(0); $('#load').remove(); last = performance.now(); requestAnimationFrame(frame);
+await next(.93, 'Almost there'); S.background = SKY; S.fog = new T.Fog(SKY, 330, 900); size(); Object.assign(rig, goal, { az: 2.55 }); title(); walks.set({ x: Object.values(routes)[0] }); R.compile(S, cam); walks.set({}); /* all materials now, so that nothing stops for a second later */ R.shadowMap.needsUpdate = true; step(0); bar.done(); last = performance.now(); requestAnimationFrame(frame);
 if (Q.has('l')) begin(clamp(+Q.get('l') - 1, 0, 4));
 window.p35 = { get game() { return game; }, get state() { return state; }, step, begin, go, title, rig, goal, traffic, R, F, routes, LEVELS, choose, hover, place, finish, book, halfTime, pic, S, cam, stars, snd, list, VIEW, fit, size, quality: (k, done = true) => { if (k != null) { quality(k); settled = done; top = null; slow = cnt = 0; } return { ql, dpr, sh: key.shadow.mapSize.x, settled, top }; } };

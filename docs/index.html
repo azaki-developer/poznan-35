@@ -10,6 +10,8 @@
 <meta name="theme-color" content="#14181c">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Poznań 35°">
 <link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="data/ground.json" as="fetch" crossorigin><link rel="preload" href="data/world.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="lib/three-game.js"><link rel="modulepreload" href="js/audio.js"><link rel="modulepreload" href="js/badges.js"><link rel="modulepreload" href="js/buildings.js"><link rel="modulepreload" href="js/cloud.js"><link rel="modulepreload" href="js/facts.js"><link rel="modulepreload" href="js/field.js"><link rel="modulepreload" href="js/fx.js"><link rel="modulepreload" href="js/geo.js"><link rel="modulepreload" href="js/ground.js"><link rel="modulepreload" href="js/people.js"><link rel="modulepreload" href="js/pics.js"><link rel="modulepreload" href="js/sim.js"><link rel="modulepreload" href="js/sprites.js"><link rel="modulepreload" href="js/text.js"><link rel="modulepreload" href="js/things.js"><link rel="modulepreload" href="js/tiles.js"><link rel="modulepreload" href="js/traffic.js"><link rel="modulepreload" href="js/trees.js"><link rel="modulepreload" href="js/ui.js"><link rel="modulepreload" href="js/vehicles.js">
 <link rel="stylesheet" href="lib/fonts.css"><link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -28,7 +30,17 @@
   <ol id="line"></ol>
 </section>
 <div id="veil" hidden><section id="card" role="dialog" aria-modal="true"></section></div>
-<p id="load" class="led">35° Poznań</p>
+<div id="load"><p class="led"><b>35°</b><span>Poznań</span></p><div id="bar"><i></i></div><p id="lt" role="status">Loading the map</p><p id="lh"></p></div>
+<script>
+// the loading page: a moving bar, and a way out if the game cannot start (for example in the browser inside another app)
+(function () {
+  var L = document.getElementById('load'), t = document.getElementById('lt'), h = document.getElementById('lh'), b = document.querySelector('#bar i'), out = 'Tap the menu (three dots) and open the page in your normal browser.', timer;
+  function wait() { clearTimeout(timer); timer = setTimeout(function () { h.textContent = 'This takes longer than usual. If nothing happens: ' + out.charAt(0).toLowerCase() + out.slice(1); }, 20000); }
+  window.loading = { to: function (p, text) { if (L.classList.contains('fail')) return; b.style.transform = 'scaleX(' + p + ')'; if (text) t.textContent = text; h.textContent = ''; wait(); }, done: function () { clearTimeout(timer); var x = L; L = null; x.classList.add('gone'); setTimeout(function () { x.remove(); }, 350); },
+    fail: function (text) { if (!L || L.classList.contains('fail')) return; clearTimeout(timer); L.classList.add('fail'); t.textContent = text || 'The game could not start.'; h.textContent = out; var a = document.createElement('button'); a.className = 'big'; a.textContent = 'Try again'; a.onclick = function () { location.reload(); }; L.appendChild(a); } };
+  addEventListener('error', function (e) { if (e.target === window || (e.target && e.target.tagName === 'SCRIPT')) window.loading.fail(); }, true); addEventListener('unhandledrejection', function () { window.loading.fail(); }); wait();
+})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
