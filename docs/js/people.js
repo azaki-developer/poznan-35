@@ -1,7 +1,7 @@
 // People: small jointed figures, animated in the shader so that a crowd stays cheap.
 import * as T from '../lib/three-game.js?v=88e8826e';
 import { mergeGeometries } from '../lib/three-game.js?v=88e8826e';
-import { col, paint, texture } from './geo.js?v=5c2f1185';
+import { col, paint, texture } from './geo.js?v=a69e586d';
 
 export const SCALE = 1.95;
 // part: which instance colour a surface takes. 0 skin, 1 top, 2 trousers, 3 hair, 4 own colour

@@ -1,23 +1,23 @@
 // Poznań 35°: scene, input, screens and the main loop. The rules live in sim.js.
 import * as T from '../lib/three-game.js?v=88e8826e';
-import { buildGround, buildStreets } from './ground.js?v=5c2f1185';
-import { buildBuildings } from './buildings.js?v=5c2f1185';
-import { buildTrees, time } from './trees.js?v=5c2f1185';
-import { Crowd } from './people.js?v=5c2f1185';
-import { Traffic } from './traffic.js?v=5c2f1185';
-import { makeField, unpack, sun } from './field.js?v=5c2f1185';
-import { Game, LEVELS, TOOLS, WHO, RULE, isTree, routesOf } from './sim.js?v=5c2f1185';
-import { Walks, Bars, Rings, ShadePlan, Dots, Mist, Leaves } from './fx.js?v=5c2f1185';
-import { Things, BROLLY } from './things.js?v=5c2f1185';
-import { makeCloud } from './cloud.js?v=5c2f1185';
-import { shoot } from './pics.js?v=5c2f1185';
-import { Sound } from './audio.js?v=5c2f1185';
-import { clamp, lerp } from './geo.js?v=5c2f1185';
-import { sprites, svg } from './sprites.js?v=5c2f1185';
-import { itemCard, pickCard, chips, needLine, led, shares, factCard, newBadges, album, cup, cupOf, coin, us } from './ui.js?v=5c2f1185';
-import { fresh } from './badges.js?v=5c2f1185';
-import { FACTS } from './facts.js?v=5c2f1185';
-import { T as X } from './text.js?v=5c2f1185';
+import { buildGround, buildStreets } from './ground.js?v=a69e586d';
+import { buildBuildings } from './buildings.js?v=a69e586d';
+import { buildTrees, time } from './trees.js?v=a69e586d';
+import { Crowd } from './people.js?v=a69e586d';
+import { Traffic } from './traffic.js?v=a69e586d';
+import { makeField, unpack, sun } from './field.js?v=a69e586d';
+import { Game, LEVELS, TOOLS, WHO, RULE, isTree, routesOf } from './sim.js?v=a69e586d';
+import { Walks, Bars, Rings, ShadePlan, Dots, Mist, Leaves } from './fx.js?v=a69e586d';
+import { Things, BROLLY } from './things.js?v=a69e586d';
+import { makeCloud } from './cloud.js?v=a69e586d';
+import { shoot } from './pics.js?v=a69e586d';
+import { Sound } from './audio.js?v=a69e586d';
+import { clamp, lerp } from './geo.js?v=a69e586d';
+import { sprites, svg } from './sprites.js?v=a69e586d';
+import { itemCard, pickCard, chips, needLine, led, shares, factCard, newBadges, album, cup, cupOf, coin, us } from './ui.js?v=a69e586d';
+import { fresh } from './badges.js?v=a69e586d';
+import { FACTS } from './facts.js?v=a69e586d';
+import { T as X } from './text.js?v=a69e586d';
 
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), touch = matchMedia('(pointer:coarse)').matches, light = Q.has('light') || touch || Math.min(innerWidth, innerHeight) < 480, rad = Math.PI / 180;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('p35v3.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('p35v3.' + k, JSON.stringify(v)); } catch { } } };
@@ -99,7 +99,7 @@ const FRESH = [{}, { cards: ['big', 'bench'], needs: ['seat'] }, { cards: ['foun
 function begin(i) {
   lv = i; store.set('at', i); quiet(); const L = LEVELS[i]; game = new Game(L, F, routes, heat, 1 + Math.floor(Math.random() * 9999)); state = 'plan'; paused = false; speed = 1; $('#fast').setAttribute('aria-pressed', false); gone = []; hurt = []; flying = 0; shown = {}; for (const k of ['hotbench', 'full', 'longline', 'empty', 'off', 'gift']) delete said[k]; sunNow = game.s; $('#title').hidden = true; veil.hidden = true; $('#hud').hidden = $('#dock').hidden = false; $('#no').textContent = L.id; $('#name').textContent = L.name; $('#go').textContent = X.start; $('#go').hidden = false; $('#go').classList.remove('glow'); cloud.G.visible = cloud.d.visible = false; cloud.k = 0; hold = null; drag = null; demo = null;
   walks.set(game.routes); relight(); traffic.use(L, Object.values(game.routes), game.trams); home = fit(i); Object.assign(goal, home); pace = 1.9; shadows(home.x, home.z, clamp(home.full * .46, 90, 200));
-  tray.innerHTML = ''; gift = top = null; slow = cnt = 0; row(); if (i === 0 && !stars[0]) cloudCard().hidden = true;
+  tray.innerHTML = ''; gift = top = null; slow = cnt = late = 0; row(); if (i === 0 && !stars[0]) cloudCard().hidden = true;
   const c = $('#coming'); c.innerHTML = chips(game.ahead()); c.hidden = !c.children.length; for (const b of c.children) b.onclick = () => { snd.tap(); say(X.need[b.dataset.k].join('. '), 6); }; signs(); hud(); choose(null);
   const f = FRESH[i], seen = store.get('seen', 0); if (i > 0 && seen < i) { store.set('seen', i); setTimeout(() => { if (state === 'plan' && game.L === L) brief(i, f); }, 1300); } else setTimeout(() => state === 'plan' && game.L === L && firstHint(), 900);
 }
@@ -303,20 +303,20 @@ function step(dt, real) {
   if (real != null && real < .5) { slow += real; if (++cnt >= 60) { const ms = slow / cnt * 1000; slow = cnt = 0; judge(ms); } }
 }
 // keep it smooth: first fewer pixels, then smaller shadows. want: the step to take before the next picture
-const FULL = { dpr, sh: key.shadow.mapSize.x }, STEPS = [[1, 1], [.82, 1], [.67, 1], [.67, .5], [.55, .5], [.55, .25]], LOW = STEPS.length - 1, sharp = k => Math.max(Math.min(.85, FULL.dpr), FULL.dpr * STEPS[k][0]); let ql = 0, want = -1, top = null, settled = false;
+const FULL = { dpr, sh: key.shadow.mapSize.x }, STEPS = [[1, 1], [.82, 1], [.67, 1], [.67, .5], [.55, .5], [.55, .25]], LOW = STEPS.length - 1, sharp = k => Math.max(Math.min(.85, FULL.dpr), FULL.dpr * STEPS[k][0]); let ql = 0, want = -1, top = null, late = 0, settled = false;
 /** only right before a picture is drawn: a new size empties the canvas, and an empty canvas on the screen is a flash */
 function quality(k) { ql = k; want = -1; if (dpr !== sharp(k)) { dpr = sharp(k); R.setPixelRatio(dpr); R.setSize(innerWidth, innerHeight, false); } const n = Math.max(1024, FULL.sh * STEPS[k][1]); if (key.shadow.mapSize.x !== n) { key.shadow.mapSize.setScalar(n); key.shadow.map?.dispose(); key.shadow.map = null; R.shadowMap.needsUpdate = true; } }
 const gl = R.getContext(), dot = new Uint8Array(4), drawn = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot);          // waits until the graphics chip has finished
 const alone = () => { drawn(); const t = performance.now(); R.render(S, cam); drawn(); return performance.now() - t; };
-/** ms: time from picture to picture. Too long: go to the step that should be fast enough. If that was no faster, go back and leave it. Nothing changes when the drawing alone is quick: a phone that saves power shows 30 pictures a second, no matter how blurry they are */
+/** ms: time from picture to picture. Too long twice in a row: go to the step that should be fast enough. If that was no faster, go back and leave it. Nothing changes when the drawing alone is quick: a phone that saves power shows 30 pictures a second, no matter how blurry they are */
 function judge(ms) {
-  if (settled) return; if (ms <= 26) { top = null; return; } if (top && ms > top.ms * .92) { want = top.k; settled = true; return; } if (ql === LOW) { settled = true; return; } if (!top && Math.min(alone(), alone()) < ms * .55) return;
+  if (settled) return; if (ms <= 26) { top = null; late = 0; return; } if (!top && ++late < 2) return; /* once can be anything */ if (top && ms > top.ms * .92) { want = top.k; settled = true; return; } if (ql === LOW) { settled = true; return; } if (!top && Math.min(alone(), alone()) < ms * .75) return;
   const k = STEPS.findIndex((_, i) => i > ql && ms * (.15 + .85 * (sharp(i) / sharp(ql)) ** 2) < 20); top = { ms, k: ql }; want = k < 0 ? LOW : k;
 }
 /** ms the chip needs for one picture at the moment, without the first two and the slowest */
 async function timed() { const q = [], t0 = performance.now(); for (let i = 0; i < 9 && (i < 5 || performance.now() - t0 < 900); i++) { await wait(0); drawn(); const t = performance.now(); step(.016); drawn(); if (i > 1) q.push(performance.now() - t); } q.sort((a, b) => a - b).pop(); return q.reduce((a, b) => a + b) / q.length; }
 /** while the loading page still covers everything: is full quality fast enough here? If not, try the lowest step and take the best one in between. So nothing has to change once the game is on the screen */
-async function tune() { const a = await timed(); if (a < 20) return; want = LOW; const b = await timed(), px = k => sharp(k) ** 2, k = STEPS.findIndex((_, i) => b + (a - b) * (px(i) - px(LOW)) / (px(0) - px(LOW)) < 20); want = b > a * .9 ? 0 : k < 0 ? LOW : k; }
+async function tune() { const a = await timed(); if (a < 20) return; want = LOW; const b = await timed(), px = k => sharp(k) ** 2, k = STEPS.findIndex((_, i) => b + (a - b) * (px(i) - px(LOW)) / (px(0) - px(LOW)) < 22); want = b > a * .9 ? 0 : k < 0 ? LOW : k; }
 await next(.98, 'Almost there', 5); S.background = SKY; S.fog = new T.Fog(SKY, 330, 900); size(); Object.assign(rig, goal, { az: 2.55 }); title(); walks.set({ x: Object.values(routes)[0] }); await Promise.race([R.compileAsync(S, cam).catch(() => { }), wait(8000)]); walks.set({}); /* all materials now, so that nothing stops for a second later */ R.shadowMap.needsUpdate = true; step(0); await tune(); step(0); bar.done(); last = performance.now(); requestAnimationFrame(frame);
 if (Q.has('l')) begin(clamp(+Q.get('l') - 1, 0, 4));
 window.p35 = { get game() { return game; }, get state() { return state; }, step, begin, go, title, rig, goal, traffic, R, F, routes, LEVELS, choose, hover, place, finish, book, halfTime, pic, S, cam, stars, snd, list, VIEW, fit, size, quality: (k, done = true) => { if (k != null) { want = k; settled = done; top = null; slow = cnt = 0; } return { ql, dpr, sh: key.shadow.mapSize.x, settled, top }; } };

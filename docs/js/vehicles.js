@@ -1,6 +1,6 @@
 // Cars, city buses and trams in the green and yellow of the Poznań fleet.
 import * as T from '../lib/three-game.js?v=88e8826e';
-import { Geo, col, mul, paint, texture, clamp } from './geo.js?v=5c2f1185';
+import { Geo, col, mul, paint, texture, clamp } from './geo.js?v=a69e586d';
 
 const DARK = col('#26313a'), TYRE = col('#1f2022'), RIM = col('#c3c7c9'), CHROME = col('#dfe2e2');
 /** loft between cross-sections along z; every section is [z, halfWidth, yBottom, yTop, halfWidthTop] */

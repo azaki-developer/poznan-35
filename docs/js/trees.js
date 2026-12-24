@@ -1,7 +1,7 @@
 // Trees: a trunk, a soft core and leaf clusters around it. The same crowns are used for trees the player plants.
 import * as T from '../lib/three-game.js?v=88e8826e';
-import { Geo, rng, paint, texture, mul } from './geo.js?v=5c2f1185';
-import { kindOf, treeSeed, crownR } from './field.js?v=5c2f1185';
+import { Geo, rng, paint, texture, mul } from './geo.js?v=a69e586d';
+import { kindOf, treeSeed, crownR } from './field.js?v=a69e586d';
 
 const leafTex = () => { const t = texture(paint(256, 256, (c, w) => {
   const r = rng(11); c.fillStyle = '#fff'; c.fillRect(0, 0, 12, 12);      // solid corner for trunk and core
